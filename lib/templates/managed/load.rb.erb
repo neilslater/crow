@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+require_relative '../../../tasks/crow/<%= library %>/runtime'
+
+CrowGenerated::<%= namespace %>::Runtime.with_locks(File.expand_path('../../..', __dir__)) do |root|
+  CrowGenerated::<%= namespace %>::Runtime.verify_build!(root)
+  require 'numo/narray/alt'
+  require '<%= library %>/<%= library %>'
+end

@@ -1,0 +1,20 @@
+# frozen_string_literal: true
+
+require 'rspec/core/rake_task'
+require_relative 'crow/<%= library %>/build'
+
+namespace :crow do
+  namespace :<%= library %> do
+    desc 'Compile the current native source inventory'
+    task :compile do
+      CrowGenerated::<%= namespace %>::Driver.compile(root: File.expand_path('..', __dir__))
+    end
+
+    RSpec::Core::RakeTask.new(test: :compile) do |task|
+      task.pattern = File.expand_path('../spec/**/*_spec.rb', __dir__)
+      task.ruby_opts = ['-I', File.expand_path('../lib', __dir__)]
+    end
+    desc 'Compile and run generated and user specs'
+    task check: :test
+  end
+end

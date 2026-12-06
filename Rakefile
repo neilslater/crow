@@ -112,7 +112,11 @@ task :rubocop_templates do
   require_relative 'lib/crow'
 
   Dir.mktmpdir('crow-rubocop-templates-', __dir__) do |target_dir|
-    Crow::LibDef.new('crow_lint_fixture', structs: demo_structs).create_project(target_dir)
+    model = Crow::LibDef.new('crow_lint_fixture', structs: demo_structs)
+    model.create_project(File.join(target_dir, 'legacy'))
+    managed = File.join(target_dir, 'managed')
+    plan = Crow::ManagedProject.plan(model, target: managed, operation: :create)
+    plan.payload.each { |path, image| Crow::Managed::Files.write(managed, path, image) }
     config_path = File.expand_path('.rubocop.yml', __dir__)
     abort 'Rendered-template RuboCop failed' unless RuboCop::CLI.new.run(['--config', config_path, target_dir]).zero?
   end

@@ -1,0 +1,15 @@
+# File ownership
+
+Crow replaces inventoried generated files only when their recorded bytes and modes
+still match. Edit custom code in `ext/<%= library %>/lib/`,
+`ext/<%= library %>/ruby/`, domain Ruby files and user specs.
+Root Rakefile, extconf, Gemfile, README, license and ignore files belong to you.
+Never edit generated files to customize the project. Preview every managed update.
+Removed classes leave their user files reserved and inactive; reactivation requires
+validation. Native storage changes require a complete rebuild.
+
+Keep `.crow/project.json`, `.crow/state.json` and `.crow/.gitignore` in version
+control. Exclude locks, transactions, build stamps and all build products.
+Exclude the entire `.crow/` directory from source packages; shipped helpers work
+without it. Packages must include generated sources and tasks/crow helpers.
+Native helper source files retain their individual license notices.

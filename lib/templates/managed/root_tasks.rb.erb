@@ -1,0 +1,6 @@
+load File.join(__dir__, 'tasks/crow_generated.rake')
+
+$LOAD_PATH.unshift(File.join(__dir__, 'lib'))
+task compile: 'crow:<%= library %>:compile'
+task test: 'crow:<%= library %>:test'
+<%# Separate task aliases from the following user domain tasks. %>

@@ -2,6 +2,8 @@
 *.rbc
 .bundle
 lib/kaggle_skeleton/kaggle_skeleton.bundle
+lib/kaggle_skeleton/kaggle_skeleton.so
+lib/kaggle_skeleton/kaggle_skeleton.dll
 .config
 .yardoc
 Gemfile.lock
@@ -19,3 +21,10 @@ tmp
 data/*.csv
 data/*.dat
 **/.DS_Store
+
+/ext/**/Makefile
+/ext/**/mkmf.log
+/ext/**/*.o
+/ext/**/*.bundle
+/ext/**/*.so
+/ext/**/*.dll

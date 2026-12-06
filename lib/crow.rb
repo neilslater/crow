@@ -17,4 +17,5 @@ module Crow
   require_relative 'crow/type_init'
   require_relative 'crow/typemap'
   require_relative 'crow/expression'
+  require_relative 'crow/managed_project'
 end

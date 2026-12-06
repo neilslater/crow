@@ -1,0 +1,77 @@
+# frozen_string_literal: true
+
+require 'open3'
+require 'tmpdir'
+require_relative 'runtime'
+
+module CrowGenerated
+  module <%= namespace %>
+    # Conservative full native builds with stable inputs and checked publication.
+    module Driver
+      module_function
+
+      def compile(root:, install: true)
+        Runtime.with_locks(File.realpath(root)) do |project|
+          parent = Runtime.checked(project, 'tmp/crow/<%= library %>')
+          FileUtils.mkdir_p(parent)
+          Dir.mktmpdir('build-', parent) { |directory| build(project, directory, install) }
+        end
+      end
+
+      def command(directory, *arguments, environment: {})
+        output, status = Open3.capture2e(environment, *arguments, chdir: directory)
+        puts output
+        raise "Build command failed: #{arguments.inspect}" unless status.success?
+      end
+
+      def configure(root, directory)
+        inventory = File.join(directory, 'inventory.json')
+        command(directory, RbConfig.ruby, Runtime.checked(root, 'ext/<%= library %>/extconf.rb'),
+                environment: { 'CROW_INVENTORY' => inventory })
+        JSON.parse(File.read(inventory))
+      end
+
+      def input_paths(descriptor)
+        paths = %w[sources headers config_inputs].flat_map { |key| descriptor.fetch(key) }
+        paths.map! { |path| "ext/<%= library %>/#{path}" }
+        paths + %w[ext/<%= library %>/extconf.rb ext/<%= library %>/base/build_config.rb
+                   tasks/crow/<%= library %>/runtime.rb tasks/crow/<%= library %>/build.rb]
+      end
+
+      def build(root, directory, install)
+        descriptor = configure(root, directory)
+        inputs = Runtime.hashes(root, input_paths(descriptor))
+        final = configure(root, directory)
+        check_inputs(root, inputs, descriptor == final)
+        destination = make_install(directory)
+        check_inputs(root, inputs, true)
+        publish(root, destination, inputs) if install
+        { inputs: inputs, installed: install }
+      end
+
+      def make_install(directory)
+        command(directory, 'make')
+        destination = File.join(directory, 'installed')
+        command(directory, 'make', 'install', "sitearchdir=#{destination}",
+                "sitelibdir=#{destination}", 'target_prefix=')
+        destination
+      end
+
+      def check_inputs(root, inputs, same_inventory)
+        return if same_inventory && Runtime.hashes(root, inputs.keys) == inputs
+
+        raise 'Build inputs changed during configuration/compilation'
+      end
+
+      def publish(root, destination, inputs)
+        binary = File.join(destination, "<%= library %>.#{RbConfig::CONFIG.fetch('DLEXT')}")
+        artifact = Runtime.checked(root, Runtime.artifact)
+        Runtime.atomic(artifact, File.binread(binary))
+        return unless Runtime.state(root)
+
+        stamp = Runtime.checked(root, '.crow/builds/<%= library %>.json')
+        Runtime.atomic(stamp, JSON.generate(Runtime.stamp(root, inputs)))
+      end
+    end
+  end
+end
