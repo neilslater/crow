@@ -73,4 +73,12 @@ RSpec.describe Crow::ManagedProject, :aggregate_failures do
     apply(plan)
     expect { apply(plan) }.to raise_error(described_class::Conflict, /Enrollment changed/)
   end
+
+  it 'reports unsupported ownership claims instead of silently ignoring them' do
+    classifications = integrated_legacy
+    classifications['custom.c'] = { 'owner' => 'generated', 'digest' => 'a' * 64 }
+    expect do
+      apply(adoption(classifications))
+    end.to raise_error(described_class::IntegrationRequired, /Unsupported ownership/)
+  end
 end

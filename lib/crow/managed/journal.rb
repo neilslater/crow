@@ -29,8 +29,20 @@ module Crow
       def validate_states
         states = %w[old new rollback].filter_map { |key| @journal.fetch(key) }
         states.each { |state| State.validate(state) }
+        validate_revisions
         identities = states.map { |state| State.marker(state) }
         raise ManagedProject::RecoveryConflict, 'Journal identity mismatch' unless identities.uniq.size == 1
+      end
+
+      def validate_revisions
+        old, current, rollback = @journal.values_at('old', 'new', 'rollback')
+        valid = if old
+                  rollback && current['revision'] == old['revision'] + 1 &&
+                    rollback['revision'] == current['revision'] + 1 && rollback['generation'] == old['generation']
+                else
+                  current['revision'] == 1 && rollback.nil?
+                end
+        raise ManagedProject::RecoveryConflict, 'Inconsistent journal revisions or rollback generation' unless valid
       end
 
       def decode(images)

@@ -251,4 +251,10 @@ RSpec.describe Crow::ManagedProject, :aggregate_failures do
     expect(paths).not_to be_empty
     paths.each { |path| recover_after_path(path) }
   end
+
+  it 'refuses inconsistent journal revision sequences' do
+    interrupted_change(%r{\A\.crow/transaction\.json\z})
+    edit_journal { |journal| journal['new']['revision'] += 1 }
+    expect { described_class.recover(target: target) }.to raise_error(described_class::RecoveryConflict, /revisions/)
+  end
 end

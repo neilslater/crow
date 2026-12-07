@@ -12,12 +12,19 @@ module Crow
 
       def check(actions)
         @classifications.each_key { |path| Files.relative!(path) }
+        unsupported_classifications(actions)
         classifications(actions)
         integrations(actions)
         legacy_specs(actions)
       end
 
       private
+
+      def unsupported_classifications(actions)
+        (@classifications.keys - @renderer.files.keys).each do |path|
+          actions << "Unsupported ownership claim: #{path}; reconcile it separately and omit this classification"
+        end
+      end
 
       def classifications(actions)
         @renderer.files.each do |path, entry|
