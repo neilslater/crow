@@ -66,6 +66,10 @@ or release tasks.
 
 ## Managed projects
 
+Start with the [managed projects guide](README_MANAGED_PROJECTS.md) for a complete
+first-project example, where to put custom code, and how to update, rebuild,
+recover, and migrate projects.
+
 `Crow::ManagedProject` offers opt-in generation with explicit ownership. Existing
 `create_project` calls keep their legacy layout: Ruby library files, custom struct
 C files and `.gitignore` are preserved; other skeleton and generated files are replaced. All legacy
