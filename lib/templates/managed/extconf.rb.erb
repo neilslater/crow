@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+require 'mkmf'
+require_relative 'base/build_config'
+
+# Add project probes here. Register extra sources, headers and configuration inputs.
+inventory = CrowGenerated::<%= namespace %>::Build.configure!
+create_makefile(inventory.fetch(:require_path))

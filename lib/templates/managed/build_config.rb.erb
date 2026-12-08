@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+require 'json'
+require 'shellwords'
+require_relative '../../../tasks/crow/<%= library %>/runtime'
+
+module CrowGenerated
+  module <%= namespace %>
+    # Generated native inventory. Custom inputs are explicit extension-relative paths.
+    module Build
+      SOURCES = %w[
+<% files.keys.grep(/\.c\z/).each do |path| -%>
+        <%= path.delete_prefix("ext/#{library}/") %>
+<% end -%>
+      ].freeze
+      HEADERS = %w[
+<% files.keys.grep(/\.h\z/).each do |path| -%>
+        <%= path.delete_prefix("ext/#{library}/") %>
+<% end -%>
+      ].freeze
+
+      module_function
+
+      def inventory(user_sources: [], user_headers: [], include_dirs: [], config_inputs: [])
+        root = File.expand_path('..', __dir__)
+        descriptor = { extension_root: root, require_path: '<%= library %>/<%= library %>', interface_version: 1,
+                       sources: SOURCES + user_sources, headers: HEADERS + user_headers,
+                       include_dirs: include_dirs.uniq, config_inputs: config_inputs.uniq }
+        validate(descriptor)
+        freeze_descriptor(descriptor)
+      end
+
+      def freeze_descriptor(descriptor)
+        descriptor.transform_values do |value|
+          if value.is_a?(Array)
+            value.map { |item| item.dup.freeze }.freeze
+          else
+            value.dup.freeze
+          end
+        end.freeze
+      end
+
+      def validate(descriptor)
+        root = descriptor.fetch(:extension_root)
+        %i[sources headers config_inputs include_dirs].each do |kind|
+          descriptor.fetch(kind).each { |path| validate_path(root, path, kind) }
+        end
+        names = descriptor.fetch(:sources).map { |path| File.basename(path, '.c').downcase }
+        raise 'Duplicate object basename' unless names.uniq.size == names.size
+      end
+
+      def validate_path(root, path, kind)
+        validate_reserved(path)
+        full = Runtime.checked(root, path)
+        valid = kind == :include_dirs ? File.directory?(full) : File.file?(full)
+        valid &&= path.end_with?('.c') if kind == :sources
+        valid &&= path.end_with?('.h') if kind == :headers
+        raise "Invalid #{kind} input: #{path}" unless valid
+      end
+
+      def validate_reserved(path)
+        forbidden = %w[.crow .git .hg .svn .ssh .aws .env]
+        raise 'Reserved build input' if path.split('/').any? { |part| forbidden.include?(part) }
+      end
+
+      def configure!(**)
+        raise 'Build.configure! called twice' if @configured
+
+        @configured = true
+        descriptor = inventory(**)
+        configure_numo
+        configure_sources(descriptor)
+        File.write(ENV.fetch('CROW_INVENTORY'), JSON.generate(descriptor)) if ENV['CROW_INVENTORY']
+        descriptor
+      end
+
+      def configure_numo
+        require 'numo/narray/alt'
+        directory = $LOAD_PATH.find { |path| File.file?(File.join(path, 'numo/numo/narray.h')) }
+        raise 'Numo headers not found' unless directory
+
+        $INCFLAGS = "-I#{Shellwords.escape(File.join(directory, 'numo'))} #{$INCFLAGS}"
+        raise 'numo/narray.h not found' unless have_header('numo/narray.h')
+
+        darwin_link = RUBY_PLATFORM.include?('darwin') &&
+                      try_link('int main(void) { return 0; }', '-Wl,-undefined,dynamic_lookup')
+        return unless darwin_link
+
+        $LDFLAGS += ' -Wl,-undefined,dynamic_lookup'
+      end
+
+      def configure_sources(descriptor)
+        root = descriptor.fetch(:extension_root)
+        $srcs = descriptor.fetch(:sources).map { |path| File.basename(path) }
+        $objs = nil
+        directories = descriptor.fetch(:sources).map { |path| File.dirname(path) }.uniq
+        $VPATH.concat(directories.map { |path| File.join(root, path) })
+        configure_includes(descriptor, root)
+      end
+
+      def configure_includes(descriptor, root)
+        includes = [root] + descriptor.fetch(:include_dirs).map { |path| File.join(root, path) }
+        $INCFLAGS += includes.map { |path| " -I#{Shellwords.escape(path)}" }.join
+      end
+    end
+  end
+end

@@ -1,0 +1,23 @@
+# Integration
+
+The user Rakefile loads `tasks/crow_generated.rake`, aliases compile/test and owns
+default/pipeline tasks. Generated task names are `crow:<%= library %>:compile`,
+`test` and `check`; test discovers user and generated specs recursively.
+The user extconf requires `base/build_config`, calls `Build.configure!` once,
+then calls `create_makefile` with its returned require_path.
+Configuration must tolerate discovery and final execution in fresh Ruby processes.
+Register additional sources, headers, include directories and config_inputs explicitly.
+The user Ruby entry requires `<%= library %>/generated/load` before domain code.
+User native headers include base/all_structs.h and base/all_bindings.h as needed;
+user-to-user calls require explicit includes. Keep existing init hooks and RNG order.
+
+Legacy adoption requires a complete snapshot, reviewed exact-path classifications
+and manual integration of these joins. Preserve mixed specs outside discovery and
+move their domain assertions to user specs. Do not claim edited legacy content as
+generated or infer a baseline from today's model. Validation commands and extra
+validation inputs must be explicit; Crow never installs dependencies automatically.
+Updates validate a scratch copy; rebuild the live output after applying changes.
+
+Recovery supports process interruption on local macOS/Linux filesystems with
+cooperating writers. It does not promise power-loss durability or coordination
+with direct make, editors or already-running Ruby processes.

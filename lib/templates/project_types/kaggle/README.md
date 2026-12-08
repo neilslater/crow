@@ -46,3 +46,9 @@ around XX minutes in total. The output is saved to ```data/submission.csv```.
 3. Commit your changes (`git commit -am 'Add some feature'`)
 4. Push to the branch (`git push origin my-new-feature`)
 5. Create a new Pull Request
+
+## Build and run
+
+`bundle exec rake` compiles the extension and runs its tests.
+`bundle exec rake pipeline` additionally imports CSV data and runs the solver.
+The pipeline requires the project's input data and domain-specific implementation.

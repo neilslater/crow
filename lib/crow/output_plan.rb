@@ -21,6 +21,7 @@ module Crow
 
     # Applies an already rendered plan; filesystem failures are not transactional.
     def write
+      Managed::Files.guard_legacy(@files.keys)
       @files.each do |path, (contents, preserve)|
         next if preserve && File.exist?(path)
 

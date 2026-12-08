@@ -1,0 +1,114 @@
+# frozen_string_literal: true
+
+require 'digest'
+require 'json'
+require 'fileutils'
+require 'rbconfig'
+require 'securerandom'
+
+module CrowGenerated
+  module <%= namespace %>
+    # Local state and native artifact checks; also works in state-free source distributions.
+    module Runtime
+      module_function
+
+      def checked(root, relative)
+        parts = relative.split('/', -1)
+        raise 'Unsafe build path' if parts.any? { |part| !part.match?(/\A[\w.-]+\z/) || part == '.' || part == '..' }
+
+        parts.inject(root) do |parent, part|
+          path = File.join(parent, part)
+          raise "Symlink in build path: #{path}" if File.symlink?(path)
+
+          path
+        end
+      end
+
+      def read_json(root, path)
+        JSON.parse(File.binread(checked(root, path)))
+      end
+
+      def state(root)
+        return unless File.exist?(checked(root, '.crow'))
+        if File.exist?(checked(root, '.crow/transaction.json'))
+          raise 'Incomplete Crow transaction; recover before building/loading'
+        end
+
+        value = read_json(root, '.crow/state.json')
+        marker = read_json(root, '.crow/project.json')
+        validate_state(value, marker)
+        value
+      end
+
+      def validate_state(value, marker)
+        valid = value.values_at('schema', 'profile', 'library') == [1, 'managed-kaggle-v1', '<%= library %>']
+        valid &&= value['interface'] == 1 && marker == value.slice('project_id', 'profile', 'library', 'interface')
+        raise 'Invalid Crow management state' unless valid
+      end
+
+      def with_lock(root, path, mode)
+        destination = checked(root, path)
+        FileUtils.mkdir_p(File.dirname(destination))
+        File.open(destination, File::RDWR | File::CREAT, 0o600) do |file|
+          raise "Crow lock busy: #{path}" unless file.flock(mode | File::LOCK_NB)
+
+          yield
+        end
+      end
+
+      def with_locks(root)
+        return yield(root) unless File.exist?(checked(root, '.crow'))
+
+        with_lock(root, '.crow/lock', File::LOCK_SH) do
+          state(root)
+          with_lock(root, '.crow/builds/<%= library %>.lock', File::LOCK_EX) { yield(root) }
+        end
+      end
+
+      def hashes(root, paths)
+        paths.to_h { |path| [path, Digest::SHA256.file(checked(root, path)).hexdigest] }
+      end
+
+      def runtime
+        [RUBY_ENGINE, RUBY_VERSION, RUBY_PLATFORM, RbConfig::CONFIG.fetch('ruby_version')]
+      end
+
+      def artifact
+        "lib/<%= library %>/<%= library %>.#{RbConfig::CONFIG.fetch('DLEXT')}"
+      end
+
+      def stamp(root, inputs)
+        { 'generation' => state(root).fetch('generation'), 'runtime' => runtime,
+          'artifact' => hashes(root, [artifact]).fetch(artifact), 'inputs' => inputs }
+      end
+
+      def verify_build!(root)
+        return unless state(root)
+
+        recorded = read_json(root, '.crow/builds/<%= library %>.json')
+        current = stamp(root, hashes(root, recorded.fetch('inputs').keys))
+        raise 'Native build is stale; compile before loading' unless recorded == current
+      end
+
+      def write_temporary(file, bytes)
+        file.binmode
+        file.write(bytes)
+        file.flush
+        file.fsync
+      end
+
+      def atomic(path, bytes)
+        temporary = "#{path}.#{SecureRandom.hex(8)}"
+        FileUtils.mkdir_p(File.dirname(path))
+        created = false
+        File.open(temporary, File::WRONLY | File::CREAT | File::EXCL, 0o644) do |file|
+          created = true
+          write_temporary(file, bytes)
+          File.rename(temporary, path)
+        end
+      ensure
+        File.unlink(temporary) if created && File.exist?(temporary)
+      end
+    end
+  end
+end

@@ -1,0 +1,7 @@
+// Generated bindings; custom bindings belong in ruby/class_<name>.h.
+#ifndef CROW_ALL_BINDINGS_H
+#define CROW_ALL_BINDINGS_H
+<% entities.each do |name| -%>
+#include "base/ruby_class_<%= name %>.h"
+<% end -%>
+#endif

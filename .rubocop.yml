@@ -16,3 +16,9 @@ inherit_mode:
 AllCops:
   Exclude:
     - 'docs/agent/**/*'
+
+# RuboCop rationale: Managed build configuration uses mkmf's required source and compiler globals.
+Style/GlobalVars:
+  Exclude:
+    - 'lib/templates/managed/build_config.rb.erb'
+    - '**/ext/*/base/build_config.rb'

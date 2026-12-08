@@ -25,7 +25,7 @@ module Crow
 
     def contains_user_code?(rel_source_file)
       # There may be a few mixed user/generated files in future, but for now everything is one or other
-      return true if %r{\A(?:ruby|lib)/}.match?(rel_source_file)
+      return true if rel_source_file == '.gitignore' || %r{\A(?:ruby|lib)/}.match?(rel_source_file)
 
       false
     end
@@ -94,17 +94,26 @@ module Crow
 
     # Writes project files from a standard Crow template.
     # @param [String] target_dir folder where files will be copied to. New files will be written,
-    #                 existing files are skipped.
+    #                 existing Ruby library files, custom struct C files and .gitignore are preserved.
+    #                 Other skeleton and generated files are replaced. Managed targets refuse.
     # @param [String] project_type identifier for template. Supported value is `kaggle`.
     # @return [void]
     #
     def create_project(target_dir, project_type = 'kaggle')
+      plan = OutputPlan.new
+      plan_output(plan, target_dir, project_type)
+      plan.write
+    end
+
+    # Adds the fully rendered legacy project to a supplied output collector.
+    # @param plan [OutputPlan] collector implementing add
+    # @param target_dir [String] output root
+    # @param project_type [String] supported skeleton name
+    def plan_output(plan, target_dir, project_type = 'kaggle')
       source_dir = check_pre_create_project(project_type)
       ModelValidation.library(self)
-      plan = OutputPlan.new
       plan_project(plan, source_dir, target_dir)
       structs.each { |struct| struct.plan_project(plan, target_dir) }
-      plan.write
     end
 
     private
@@ -134,7 +143,8 @@ module Crow
     end
 
     def plan_project(plan, source_dir, target_dir)
-      Dir.glob(File.join(source_dir, '**', '*')).each do |source|
+      sources = Dir.glob(File.join(source_dir, '**', '*')) + [File.join(source_dir, '.gitignore')]
+      sources.each do |source|
         relative = source.delete_prefix("#{source_dir}/")
         next if File.directory?(source) || skip_project_file?(relative)
 
