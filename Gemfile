@@ -15,6 +15,6 @@ group :development, :test do
   gem 'rake', '>= 12.3.3'
   gem 'rspec', '>= 2.13.0'
   gem 'rubocop-performance', '>= 1.26.1'
-  gem 'simplecov', '>= 0.18.5'
+  gem 'simplecov', '~> 1.3.3'
   gem 'yard', '>= 0.9.25'
 end

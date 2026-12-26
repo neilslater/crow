@@ -2,11 +2,7 @@
 
 require 'simplecov'
 SimpleCov.start do
-  if respond_to?(:skip)
-    skip '/spec/'
-  else
-    add_filter '/spec/'
-  end
+  skip '/spec/'
   enable_coverage :branch
 end
 SimpleCov.minimum_coverage line: 95, branch: 95
