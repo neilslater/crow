@@ -58,10 +58,11 @@ RSpec.shared_examples 'native correctness contracts' do
     end
 
     it 'validates native identity before reading a layout' do
-      [Object.new, buffers, Contract::Scalar.typed, Contract::Scalar.null].each do |object|
-        expect { Contract::Scalar.extract(object) }.to raise_error(TypeError)
+      klass = Contract::Scalar
+      [Object.new, buffers, klass.foreign, klass.null, klass.wrong_class].each do |object|
+        expect { klass.extract(object) }.to raise_error(TypeError)
       end
-      expect(Contract::Scalar.extract(Contract::Scalar.legacy)).to be true
+      expect(klass.extract(klass.legacy)).to be true
     end
 
     it 'preserves same-subclass copies' do

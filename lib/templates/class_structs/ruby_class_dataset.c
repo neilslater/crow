@@ -4,7 +4,7 @@
 typedef struct { VALUE klass; <%= struct_name %> *item; } <%= short_name %>__wrap_args;
 static VALUE <%= short_name %>__wrap(VALUE opaque) {
   <%= short_name %>__wrap_args *args = (<%= short_name %>__wrap_args *)opaque;
-  return Data_Wrap_Struct(args->klass, <%= short_name %>__gc_mark, <%= short_name %>__destroy, args->item);
+  return TypedData_Wrap_Struct(args->klass, &<%= short_name %>__data_type, args->item);
 }
 VALUE <%= short_name %>_as_ruby_class(<%= struct_name %> *item, VALUE klass) {
   int state;
@@ -16,19 +16,19 @@ VALUE <%= short_name %>_as_ruby_class(<%= struct_name %> *item, VALUE klass) {
   return result;
 }
 VALUE <%= short_name %>_alloc(VALUE klass) {
-  VALUE result = Data_Wrap_Struct(klass, <%= short_name %>__gc_mark, <%= short_name %>__destroy, NULL);
-  DATA_PTR(result) = <%= short_name %>__create();
+  VALUE result = TypedData_Wrap_Struct(klass, &<%= short_name %>__data_type, NULL);
+  RTYPEDDATA_DATA(result) = <%= short_name %>__create();
   return result;
 }
-void assert_value_wraps_<%= short_name %>(VALUE obj) {
-  if (TYPE(obj) != T_DATA || RTYPEDDATA_P(obj) ||
-      !rb_obj_is_kind_of(obj, <%= full_class_name %>) ||
-      RDATA(obj)->dfree != (RUBY_DATA_FUNC)<%= short_name %>__destroy || !DATA_PTR(obj))
-    rb_raise(rb_eTypeError, "Expected a compatible <%= struct_name %> object");
-}
 <%= struct_name %> *get_<%= short_name %>_struct(VALUE obj) {
-  assert_value_wraps_<%= short_name %>(obj);
-  return DATA_PTR(obj);
+  <%= struct_name %> *item;
+  TypedData_Get_Struct(obj, <%= struct_name %>, &<%= short_name %>__data_type, item);
+  if (!item || !rb_obj_is_kind_of(obj, <%= full_class_name %>))
+    rb_raise(rb_eTypeError, "Expected a compatible <%= struct_name %> object");
+  return item;
+}
+void assert_value_wraps_<%= short_name %>(VALUE obj) {
+  get_<%= short_name %>_struct(obj);
 }
 
 /* Document-class: <%= full_class_name_ruby %> */
