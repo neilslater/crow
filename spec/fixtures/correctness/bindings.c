@@ -30,11 +30,15 @@ static VALUE legacy_scalar(VALUE klass) {
   return scalar_as_ruby_class(item, klass);
 }
 static const rb_data_type_t foreign_type = {"test", {0, RUBY_DEFAULT_FREE, 0}, 0, 0, 0};
-static VALUE typed_scalar(VALUE klass) {
-  return TypedData_Wrap_Struct(klass, &foreign_type, NULL);
+static VALUE foreign_scalar(VALUE klass) {
+  int *data;
+  return TypedData_Make_Struct(klass, int, &foreign_type, data);
 }
 static VALUE null_scalar(VALUE klass) {
-  return Data_Wrap_Struct(klass, scalar__gc_mark, scalar__destroy, NULL);
+  return scalar_as_ruby_class(NULL, klass);
+}
+static VALUE wrong_class_scalar(VALUE klass) {
+  return scalar_alloc(Contract_Buffers);
 }
 void init_class_buffers_ext(void) {
   rb_define_singleton_method(Contract_Buffers, "allocations", allocations, 0);
@@ -44,6 +48,7 @@ void init_class_buffers_ext(void) {
   rb_define_method(Contract_Array, "native_first", first_value, 0);
   rb_define_singleton_method(Contract_Scalar, "extract", extract_scalar, 1);
   rb_define_singleton_method(Contract_Scalar, "legacy", legacy_scalar, 0);
-  rb_define_singleton_method(Contract_Scalar, "typed", typed_scalar, 0);
+  rb_define_singleton_method(Contract_Scalar, "foreign", foreign_scalar, 0);
   rb_define_singleton_method(Contract_Scalar, "null", null_scalar, 0);
+  rb_define_singleton_method(Contract_Scalar, "wrong_class", wrong_class_scalar, 0);
 }

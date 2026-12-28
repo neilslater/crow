@@ -47,6 +47,19 @@ void <%= short_name %>__gc_mark(<%= struct_name %> *item) {
 <% end -%>
 }
 
+static void <%= short_name %>__mark_data(void *data) {
+  <%= short_name %>__gc_mark(data);
+}
+
+static void <%= short_name %>__free_data(void *data) {
+  <%= short_name %>__destroy(data);
+}
+
+const rb_data_type_t <%= short_name %>__data_type = {
+  .wrap_struct_name = "<%= full_class_name_ruby %>",
+  .function = { .dmark = <%= short_name %>__mark_data, .dfree = <%= short_name %>__free_data }
+};
+
 static VALUE <%= short_name %>__divide(VALUE left, VALUE right) {
   if (RTEST(rb_equal(right, INT2FIX(0)))) rb_raise(rb_eRangeError, "Division by zero in storage expression");
   VALUE result = rb_funcall(left, rb_intern("/"), 1, right);
@@ -206,9 +219,9 @@ static void <%= short_name %>__copy_fields(<%= struct_name %> *copy, <%= struct_
 
 static VALUE <%= short_name %>__work(VALUE opaque) {
   <%= short_name %>__transaction *tx = (<%= short_name %>__transaction *)opaque;
-  tx->crow_owner = Data_Wrap_Struct(rb_cObject, <%= short_name %>__gc_mark, <%= short_name %>__destroy, NULL);
-  DATA_PTR(tx->crow_owner) = <%= short_name %>__create();
-  <%= struct_name %> *temporary = DATA_PTR(tx->crow_owner);
+  tx->crow_owner = TypedData_Wrap_Struct(rb_cObject, &<%= short_name %>__data_type, NULL);
+  <%= struct_name %> *temporary = <%= short_name %>__create();
+  RTYPEDDATA_DATA(tx->crow_owner) = temporary;
   if (tx->crow_operation == 2) <%= short_name %>__copy_fields(temporary, tx->crow_source);
   else <%= short_name %>__populate(tx, temporary);
   if (!NIL_P(tx->crow_receiver)) rb_check_frozen(tx->crow_receiver);
@@ -225,8 +238,8 @@ static VALUE <%= short_name %>__work(VALUE opaque) {
 static VALUE <%= short_name %>__cleanup(VALUE opaque) {
   <%= short_name %>__transaction *tx = (<%= short_name %>__transaction *)opaque;
   if (!NIL_P(tx->crow_owner)) {
-    <%= short_name %>__destroy(DATA_PTR(tx->crow_owner));
-    DATA_PTR(tx->crow_owner) = NULL;
+    <%= short_name %>__destroy(RTYPEDDATA_DATA(tx->crow_owner));
+    RTYPEDDATA_DATA(tx->crow_owner) = NULL;
   }
   if (tx->crow_destination->crow_state == 1) tx->crow_destination->crow_state = 0;
   return Qnil;

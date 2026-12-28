@@ -48,7 +48,7 @@ example is explicitly pending and asks for a user-authored fixture/expectation.
 
 ## Development
 
-Crow requires Ruby 3.3 or newer. The maintained CI matrix covers Ruby 3.3, 3.4, and 4.0.
+Crow requires Ruby 3.3 or newer. The maintained CI matrix covers Ruby 3.3, 3.4, 4.0, and 4.1.
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `bin/console` for an interactive prompt that will allow you to experiment.
 

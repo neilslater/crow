@@ -22,6 +22,7 @@ typedef struct _<%= short_name %>_raw {
 <% end -%>
 } <%= struct_name %>;
 
+extern const rb_data_type_t <%= short_name %>__data_type;
 <%= struct_name %> *<%= short_name %>__create(void);
 void <%= short_name %>__init(<%= struct_name %> *<%= short_name %><% init_params.each do |p| %>, <%= p.as_param %><% end %>);
 void <%= short_name %>__initialize_ruby(<%= struct_name %> *item, VALUE receiver, const VALUE *args);
